@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grocery List Order App</title>
+  <meta name="description" content="UTS Grocery List Order App – manage your grocery shopping list with dynamic totals." />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #f1f3fb;
+      --surface: #ffffff;
+      --card:    #eef0fc;
+      --border:  #dde0f5;
+      --accent:  #6c63ff;
+      --accent2: #e8325a;
+      --green:   #16a34a;
+      --gold:    #b45309;
+      --text:    #1e1b4b;
+      --muted:   #6b7280;
+      --white:   #ffffff;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, #ffffff 0%, #eef0fc 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 0 5%;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 72px;
+      position: sticky; top: 0; z-index: 100;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 2px 12px rgba(108,99,255,.08);
+    }
+    .header-logo {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .header-logo .logo-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), #a78bfa);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem;
+    }
+    .header-logo h1 {
+      font-size: 1.3rem; font-weight: 900; color: var(--text);
+      letter-spacing: 0.5px;
+    }
+    .header-logo h1 span { color: var(--accent); }
+    .cart-badge {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(108,99,255,0.1); border: 1px solid rgba(108,99,255,0.3);
+      padding: 8px 18px; border-radius: 50px;
+      font-size: .9rem; font-weight: 600; color: var(--accent);
+    }
+
+    /* ── MAIN LAYOUT ── */
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 40px 3% 80px;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 2.5rem;
+      align-items: start;
+    }
+
+    /* ── ADD ITEM PANEL ── */
+    .add-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px 28px;
+      position: sticky; top: 88px;
+    }
+    .panel-title {
+      font-size: 1.15rem; font-weight: 800; color: var(--text);
+      margin-bottom: 1.6rem; display: flex; align-items: center; gap: 8px;
+    }
+    .panel-title .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #a78bfa);
+    }
+
+    .form-group {
+      display: flex; flex-direction: column; gap: 6px;
+      margin-bottom: 1.1rem;
+    }
+    .form-group label {
+      font-size: .82rem; font-weight: 700; letter-spacing: 1px;
+      color: var(--muted); text-transform: uppercase;
+    }
+    .form-group input {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-family: 'Outfit', sans-serif;
+      font-size: .95rem; color: var(--text);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .form-group input::placeholder { color: var(--muted); opacity: .6; }
+    .form-group input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(108,99,255,.18);
+    }
+
+    .input-hint {
+      font-size: .78rem; color: var(--muted); margin-top: 2px;
+    }
+
+    .btn-add {
+      width: 100%; margin-top: .5rem;
+      background: linear-gradient(135deg, var(--accent), #a78bfa);
+      color: var(--white); font-family: 'Outfit', sans-serif;
+      font-size: 1rem; font-weight: 700; padding: 14px;
+      border: none; border-radius: 14px; cursor: pointer;
+      box-shadow: 0 4px 20px rgba(108,99,255,.35);
+      transition: transform .18s, box-shadow .18s, opacity .18s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-add:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(108,99,255,.5); }
+    .btn-add:active { transform: translateY(0); opacity: .85; }
+
+    .error-msg {
+      background: rgba(255,101,132,.12);
+      border: 1px solid rgba(255,101,132,.35);
+      color: var(--accent2); border-radius: 10px;
+      padding: 10px 14px; font-size: .88rem; font-weight: 600;
+      margin-top: .8rem; display: none; align-items: center; gap: 8px;
+    }
+    .error-msg.show { display: flex; }
+
+    /* ── CART PANEL ── */
+    .cart-panel { min-width: 0; }
+
+    .cart-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.5rem;
+    }
+    .cart-header h2 {
+      font-size: 1.3rem; font-weight: 900; color: var(--text);
+    }
+    .btn-clear-all {
+      background: rgba(255,101,132,.12); color: var(--accent2);
+      border: 1px solid rgba(255,101,132,.3); border-radius: 8px;
+      padding: 7px 16px; font-family: 'Outfit', sans-serif;
+      font-size: .85rem; font-weight: 700; cursor: pointer;
+      transition: background .2s;
+    }
+    .btn-clear-all:hover { background: rgba(255,101,132,.25); }
+
+    /* Empty State */
+    .empty-state {
+      background: var(--surface); border: 2px dashed var(--border);
+      border-radius: 20px; padding: 60px 20px; text-align: center;
+    }
+    .empty-state .empty-icon { font-size: 3.5rem; margin-bottom: 1rem; }
+    .empty-state p { color: var(--muted); font-size: 1rem; }
+
+    /* Table */
+    .table-wrap {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    thead {
+      background: linear-gradient(135deg, var(--card), #e0e3f8);
+      border-bottom: 1px solid var(--border);
+    }
+    thead th {
+      padding: 14px 18px; text-align: left;
+      font-size: .78rem; font-weight: 700; letter-spacing: 1.5px;
+      color: var(--muted); text-transform: uppercase;
+    }
+    thead th:last-child { text-align: center; }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background .18s;
+      animation: rowIn .3s ease;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(108,99,255,.06); }
+
+    @keyframes rowIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    tbody td {
+      padding: 14px 18px; font-size: .93rem; color: var(--text);
+    }
+    .item-name { font-weight: 700; color: var(--text); }
+    .item-qty {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(108,99,255,.12); color: var(--accent);
+      font-weight: 700; border-radius: 8px;
+      padding: 4px 12px; font-size: .88rem;
+    }
+    .item-price { color: var(--muted); }
+    .item-total { color: var(--green); font-weight: 700; }
+    .btn-remove {
+      display: flex; align-items: center; justify-content: center; margin: auto;
+      width: 34px; height: 34px; border-radius: 10px;
+      background: rgba(255,101,132,.12); border: 1px solid rgba(255,101,132,.3);
+      color: var(--accent2); font-size: 1rem; cursor: pointer;
+      transition: background .18s, transform .18s;
+    }
+    .btn-remove:hover { background: rgba(255,101,132,.28); transform: scale(1.1); }
+
+    /* TOTAL BOX */
+    .total-box {
+      margin-top: 1.5rem;
+      background: linear-gradient(135deg, #eef0fc, #e5e8ff);
+      border: 1px solid rgba(108,99,255,.2);
+      border-radius: 20px;
+      padding: 28px 32px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 1.5rem;
+    }
+    .total-box .total-info { display: flex; flex-direction: column; gap: 4px; }
+    .total-box .total-label {
+      font-size: .85rem; font-weight: 700; letter-spacing: 1px;
+      color: var(--muted); text-transform: uppercase;
+    }
+    .total-box .total-amount {
+      font-size: 2.4rem; font-weight: 900;
+      background: linear-gradient(135deg, #6c63ff, #a78bfa);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+    }
+    .total-box .total-sub {
+      font-size: .85rem; color: var(--muted);
+    }
+    .total-box .total-sub span { color: var(--green); font-weight: 700; }
+
+    .btn-checkout {
+      background: linear-gradient(135deg, var(--green), #27ae60);
+      color: var(--white); font-family: 'Outfit', sans-serif;
+      font-size: 1rem; font-weight: 800; padding: 14px 32px;
+      border: none; border-radius: 14px; cursor: pointer;
+      box-shadow: 0 4px 20px rgba(46,204,113,.3);
+      transition: transform .18s, box-shadow .18s;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .btn-checkout:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(46,204,113,.45); }
+
+    /* STATS ROW */
+    .stats-row {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 1rem; margin-bottom: 1.5rem;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px 20px; text-align: center;
+      box-shadow: 0 2px 12px rgba(108,99,255,.07);
+    }
+    .stat-card .s-val { font-size: 1.6rem; font-weight: 900; color: var(--text); }
+    .stat-card .s-lbl { font-size: .78rem; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 1px; }
+    .stat-card:nth-child(1) .s-val { color: var(--accent); }
+    .stat-card:nth-child(2) .s-val { color: var(--green); }
+    .stat-card:nth-child(3) .s-val { color: #b45309; }
+
+    /* RESPONSIVE */
+    @media (max-width: 780px) {
+      main { grid-template-columns: 1fr; }
+      .add-panel { position: static; }
+      .stats-row { grid-template-columns: repeat(3, 1fr); }
+      .total-box { flex-direction: column; text-align: center; }
+      .btn-checkout { width: 100%; justify-content: center; }
+    }
+    @media (max-width: 520px) {
+      thead th:nth-child(3), tbody td:nth-child(3) { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-logo">
+    <div class="logo-icon">🛒</div>
+    <h1>Grocery List <span>Order App</span></h1>
+  </div>
+  <div class="cart-badge" id="cartBadge">🛍️ 0 items in cart</div>
+</header>
+
+<!-- MAIN -->
+<main>
+
+  <!-- ADD ITEM PANEL -->
+  <aside class="add-panel">
+    <div class="panel-title">
+      <div class="dot"></div>
+      Add New Item
+    </div>
+
+    <div class="form-group">
+      <label for="itemName">Item Name</label>
+      <input type="text" id="itemName" placeholder="e.g. Apples" />
+    </div>
+
+    <div class="form-group">
+      <label for="itemQty">Quantity</label>
+      <input type="number" id="itemQty" placeholder="e.g. 5" min="1" />
+      <span class="input-hint">Enter a whole number (minimum 1)</span>
+    </div>
+
+    <div class="form-group">
+      <label for="itemPrice">Price per Unit (RM)</label>
+      <input type="number" id="itemPrice" placeholder="e.g. 2.50" min="0" step="0.01" />
+      <span class="input-hint">Enter price in Ringgit Malaysia</span>
+    </div>
+
+    <button class="btn-add" onclick="addItem()" id="addBtn">
+      ➕ Add to Cart
+    </button>
+
+    <div class="error-msg" id="errorMsg">
+      ⚠️ <span id="errorText">Please fill in all fields correctly.</span>
+    </div>
+  </aside>
+
+  <!-- CART PANEL -->
+  <section class="cart-panel">
+
+    <!-- Stats Row -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="s-val" id="statItems">0</div>
+        <div class="s-lbl">Total Items</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-val" id="statUnits">0</div>
+        <div class="s-lbl">Total Units</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-val" id="statTotal">RM 0.00</div>
+        <div class="s-lbl">Grand Total</div>
+      </div>
+    </div>
+
+    <!-- Cart Header -->
+    <div class="cart-header">
+      <h2>🛍️ Your Cart</h2>
+      <button class="btn-clear-all" onclick="clearAll()">🗑 Clear All</button>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">🥦</div>
+      <p>Your cart is empty.<br />Add your first grocery item using the panel on the left!</p>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrap" id="tableWrap" style="display:none;">
+      <table id="groceryTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Item Name</th>
+            <th>Qty</th>
+            <th>Price / Unit</th>
+            <th>Total Price</th>
+            <th>Remove</th>
+          </tr>
+        </thead>
+        <tbody id="cartBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Total Box -->
+    <div class="total-box" id="totalBox" style="display:none;">
+      <div class="total-info">
+        <div class="total-label">Total Cost of All Items</div>
+        <div class="total-amount" id="grandTotal">RM 0.00</div>
+        <div class="total-sub">
+          <span id="itemCount">0</span> item(s) · <span id="unitCount">0</span> unit(s) in cart
+        </div>
+      </div>
+      <button class="btn-checkout" onclick="checkout()">
+        ✅ Checkout
+      </button>
+    </div>
+
+  </section>
+</main>
+
+<script>
+  let cart = [];
+  let idCounter = 1;
+
+  function showError(msg) {
+    const el = document.getElementById('errorMsg');
+    document.getElementById('errorText').textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 3000);
+  }
+
+  function addItem() {
+    const nameEl  = document.getElementById('itemName');
+    const qtyEl   = document.getElementById('itemQty');
+    const priceEl = document.getElementById('itemPrice');
+
+    const name  = nameEl.value.trim();
+    const qty   = parseInt(qtyEl.value);
+    const price = parseFloat(priceEl.value);
+
+    if (!name) { showError('Please enter an item name.'); nameEl.focus(); return; }
+    if (isNaN(qty) || qty < 1) { showError('Quantity must be at least 1.'); qtyEl.focus(); return; }
+    if (isNaN(price) || price < 0) { showError('Please enter a valid price.'); priceEl.focus(); return; }
+
+    cart.push({ id: idCounter++, name, qty, price });
+
+    nameEl.value  = '';
+    qtyEl.value   = '';
+    priceEl.value = '';
+    nameEl.focus();
+
+    renderCart();
+  }
+
+  function removeItem(id) {
+    const row = document.getElementById('row-' + id);
+    if (row) {
+      row.style.transition = 'opacity .25s, transform .25s';
+      row.style.opacity = '0';
+      row.style.transform = 'translateX(20px)';
+      setTimeout(() => {
+        cart = cart.filter(i => i.id !== id);
+        renderCart();
+      }, 250);
+    }
+  }
+
+  function clearAll() {
+    if (cart.length === 0) return;
+    if (!confirm('Remove all items from the cart?')) return;
+    cart = [];
+    renderCart();
+  }
+
+  function renderCart() {
+    const tbody      = document.getElementById('cartBody');
+    const emptyState = document.getElementById('emptyState');
+    const tableWrap  = document.getElementById('tableWrap');
+    const totalBox   = document.getElementById('totalBox');
+    const grandTotal = document.getElementById('grandTotal');
+    const itemCount  = document.getElementById('itemCount');
+    const unitCount  = document.getElementById('unitCount');
+    const statItems  = document.getElementById('statItems');
+    const statUnits  = document.getElementById('statUnits');
+    const statTotal  = document.getElementById('statTotal');
+    const cartBadge  = document.getElementById('cartBadge');
+
+    tbody.innerHTML = '';
+
+    if (cart.length === 0) {
+      emptyState.style.display = 'block';
+      tableWrap.style.display  = 'none';
+      totalBox.style.display   = 'none';
+    } else {
+      emptyState.style.display = 'none';
+      tableWrap.style.display  = 'block';
+      totalBox.style.display   = 'flex';
+    }
+
+    let total = 0;
+    let totalUnits = 0;
+
+    cart.forEach((item, idx) => {
+      const lineTotal = item.qty * item.price;
+      total      += lineTotal;
+      totalUnits += item.qty;
+
+      const tr = document.createElement('tr');
+      tr.id = 'row-' + item.id;
+      tr.innerHTML =
+        '<td style="color:var(--muted);font-size:.85rem;">' + (idx + 1) + '</td>' +
+        '<td class="item-name">' + escHtml(item.name) + '</td>' +
+        '<td><span class="item-qty">' + item.qty + '</span></td>' +
+        '<td class="item-price">RM ' + item.price.toFixed(2) + '</td>' +
+        '<td class="item-total">RM ' + lineTotal.toFixed(2) + '</td>' +
+        '<td><button class="btn-remove" onclick="removeItem(' + item.id + ')" title="Remove">✕</button></td>';
+      tbody.appendChild(tr);
+    });
+
+    const totalStr = 'RM ' + total.toFixed(2);
+    grandTotal.textContent = totalStr;
+    itemCount.textContent  = cart.length;
+    unitCount.textContent  = totalUnits;
+    statItems.textContent  = cart.length;
+    statUnits.textContent  = totalUnits;
+    statTotal.textContent  = totalStr;
+    cartBadge.textContent  = '🛍️ ' + cart.length + (cart.length === 1 ? ' item' : ' items') + ' in cart';
+  }
+
+  function checkout() {
+    if (cart.length === 0) return;
+    const total = cart.reduce((s, i) => s + i.qty * i.price, 0);
+    alert(
+      '🛒 Order Confirmed!\n\n' +
+      cart.map((i, idx) =>
+        (idx + 1) + '. ' + i.name + ' x' + i.qty + ' = RM ' + (i.qty * i.price).toFixed(2)
+      ).join('\n') +
+      '\n\n─────────────────\nGrand Total: RM ' + total.toFixed(2) +
+      '\n\nThank you for shopping with UTS Grocery!'
+    );
+    cart = [];
+    idCounter = 1;
+    renderCart();
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // Allow Enter key to trigger Add
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && ['itemName','itemQty','itemPrice'].includes(e.target.id)) {
+      addItem();
+    }
+  });
+</script>
+</body>
+</html>
